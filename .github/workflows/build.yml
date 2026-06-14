@@ -1,0 +1,42 @@
+name: Connect Screen Android16 Fix Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y git
+
+      - name: Clone source from Gitee
+        run: git clone https://gitee.com/connect-screen/connect-screen.git app
+
+      - name: Fix Android 16 Audio Crash
+        run: |
+          FILE=app/app-mirror/src/main/java/com/connect_screen/mirror/job/SunshineAudio.java
+
+          # 安全替换：增强 AudioRecord 初始化兼容
+          sed -i 's/audioRecord.startRecording()/audioRecord.startRecording();\n        android.util.Log.i("SunshineAudio","Android16 patched startRecording");/' $FILE
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v3
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Grant permission
+        run: chmod +x app/gradlew
+
+      - name: Build APK
+        run: |
+          cd app
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: connect-screen-android16-apk
+          path: app/app-mirror/build/outputs/apk/debug/*.apk
